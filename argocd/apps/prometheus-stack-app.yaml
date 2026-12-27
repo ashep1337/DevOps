@@ -29,6 +29,20 @@ spec:
             retention: 7d
             serviceMonitorSelectorNilUsesHelmValues: false
             podMonitorSelectorNilUsesHelmValues: false
+            additionalScrapeConfigs:
+              - job_name: homelab-linux
+                static_configs:
+                  - targets:
+                      - ashep.shephard.cc:9100
+                      - ansible.shephard.cc:9100
+                      - sailor.shephard.cc:9100
+                      - samba.shephard.cc:9100
+                      - pihole.shephard.cc:9100
+                      - pihole2.shephard.cc:9100
+                      - ai.shephard.cc:9100
+                      - docker.shephard.cc:9100
+                    labels:
+                      env: homelab
         # Disable control-plane scrapers that Talos locks to localhost by default
         # (prevents noisy TargetDown alerts on a fresh Talos cluster)
         kubeControllerManager:
