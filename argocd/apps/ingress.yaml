@@ -8,9 +8,7 @@ metadata:
 spec:
   ingressClassName: traefik
   tls:
-    - hosts:
-        - argocd.shephard.cc
-      secretName: argocd-shephard-cc-tls # cert-manager creates this Secret automatically
+    - {}
   rules:
     - host: argocd.shephard.cc
       http:
