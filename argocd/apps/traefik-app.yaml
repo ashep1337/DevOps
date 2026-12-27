@@ -14,15 +14,17 @@ spec:
     helm:
       valuesObject:
         service:
-          type: LoadBalancer
+          spec:
+            type: LoadBalancer
         ports:
           web:
-            # Automatically redirect all HTTP (80) traffic to HTTPS (443)
-            redirections:
-              entryPoint:
-                to: websecure
-                scheme: https
-                permanent: true
+            http:
+              # Automatically redirect all HTTP (80) traffic to HTTPS (443)
+              redirections:
+                entryPoint:
+                  to: websecure
+                  scheme: https
+                  permanent: true
   destination:
     server: https://kubernetes.default.svc
     namespace: traefik
