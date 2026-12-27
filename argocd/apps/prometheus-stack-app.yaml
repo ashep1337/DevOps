@@ -20,7 +20,7 @@ spec:
             enabled: true
             ingressClassName: traefik
             hosts:
-              - grafana.shephard.cc
+              - kgrafana.shephard.cc
             tls:
               - {}
         # Allow Prometheus to discover ServiceMonitors across all namespaces
