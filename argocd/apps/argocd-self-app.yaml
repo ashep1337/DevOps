@@ -1,0 +1,31 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argocd-self
+  namespace: argocd
+  # Intentionally omitting the cascade-delete finalizer so deleting this
+  # Application object won't accidentally wipe out Argo CD itself.
+spec:
+  project: default
+  source:
+    repoURL: https://argoproj.github.io/argo-helm
+    chart: argo-cd
+    targetRevision: "10.20.14"   # Replace with your exact version from `helm list`
+    helm:
+      releaseName: argocd      # Must match your existing Helm release name
+      valuesObject:
+        configs:
+          params:
+            server.insecure: true
+        server:
+          service:
+            type: ClusterIP
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: false             # Keep false during adoption; enable later if desired
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true   # Prevents CRD annotation size-limit errors
