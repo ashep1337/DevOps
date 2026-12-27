@@ -1,0 +1,34 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: traefik
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://traefik.github.io/charts
+    chart: traefik
+    targetRevision: "34.*"   # Tracks latest 34.x chart; pin an exact version if preferred
+    helm:
+      valuesObject:
+        service:
+          type: LoadBalancer
+        ports:
+          web:
+            # Automatically redirect all HTTP (80) traffic to HTTPS (443)
+            redirections:
+              entryPoint:
+                to: websecure
+                scheme: https
+                permanent: true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: traefik
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
