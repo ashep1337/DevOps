@@ -1,0 +1,49 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kube-prometheus-stack
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://prometheus-community.github.io/helm-charts
+    chart: kube-prometheus-stack
+    targetRevision: "96.10.0" # Pinned for Renovate
+    helm:
+      releaseName: kube-prometheus-stack
+      valuesObject:
+        # Expose Grafana via Traefik using your wildcard *.shephard.cc cert
+        grafana:
+          ingress:
+            enabled: true
+            ingressClassName: traefik
+            hosts:
+              - grafana.shephard.cc
+            tls:
+              - {}
+        # Allow Prometheus to discover ServiceMonitors across all namespaces
+        prometheus:
+          prometheusSpec:
+            retention: 7d
+            serviceMonitorSelectorNilUsesHelmValues: false
+            podMonitorSelectorNilUsesHelmValues: false
+        # Disable control-plane scrapers that Talos locks to localhost by default
+        # (prevents noisy TargetDown alerts on a fresh Talos cluster)
+        kubeControllerManager:
+          enabled: false
+        kubeScheduler:
+          enabled: false
+        kubeEtcd:
+          enabled: false
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true # Required: Prometheus CRDs exceed the 262 KB client-side limit
