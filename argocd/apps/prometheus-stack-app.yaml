@@ -61,3 +61,6 @@ spec:
     syncOptions:
       - CreateNamespace=true
       - ServerSideApply=true # Required: Prometheus CRDs exceed the 262 KB client-side limit
+    managedNamespaceMetadata:
+        labels:
+          pod-security.kubernetes.io/enforce: privileged
