@@ -1,0 +1,23 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: jellyfin
+  namespace: jellyfin
+  labels:
+    app.kubernetes.io/name: jellyfin
+spec:
+  ingressClassName: traefik
+  # Uses Traefik's default *.shephard.cc wildcard TLSStore certificate
+  tls:
+    - {}
+  rules:
+    - host: kjellyfin.shephard.cc
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: jellyfin
+                port:
+                  name: http
