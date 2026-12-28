@@ -207,7 +207,7 @@ data:
           "id": 7,
           "type": "stat",
           "title": "Host Uptime",
-          "gridPos": { "h": 7, "w": 8, "x": 0, "y": 13 },
+          "gridPos": { "h": 16, "w": 6, "x": 8, "y": 20 },
           "datasource": { "type": "prometheus", "uid": "${datasource}" },
           "targets": [
             {
@@ -234,7 +234,7 @@ data:
           "id": 8,
           "type": "timeseries",
           "title": "Network Traffic (RX / TX)",
-          "gridPos": { "h": 7, "w": 16, "x": 8, "y": 13 },
+          "gridPos": { "h": 7, "w": 24, "x": 0, "y": 13 },
           "datasource": { "type": "prometheus", "uid": "${datasource}" },
           "targets": [
             {
