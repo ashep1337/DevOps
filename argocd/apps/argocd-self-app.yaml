@@ -10,7 +10,7 @@ spec:
   source:
     repoURL: https://argoproj.github.io/argo-helm
     chart: argo-cd
-    targetRevision: "10.20.14"   # Replace with your exact version from `helm list`
+    targetRevision: "10.21.2"   # Replace with your exact version from `helm list`
     helm:
       releaseName: argocd      # Must match your existing Helm release name
       valuesObject:
