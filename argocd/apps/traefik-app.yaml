@@ -13,6 +13,23 @@ spec:
     targetRevision: "43.4.0"   # Tracks latest 34.x chart; pin an exact version if preferred
     helm:
       valuesObject:
+        deployment:
+          replicas: 2
+        podDisruptionBudget:
+          enabled: true
+          minAvailable: 1
+        affinity:
+          podAntiAffinity:
+            preferredDuringSchedulingIgnoredDuringExecution:
+              - weight: 100
+                podAffinityTerm:
+                  labelSelector:
+                    matchExpressions:
+                      - key: app.kubernetes.io/name
+                        operator: In
+                        values:
+                          - traefik
+                  topologyKey: kubernetes.io/hostname
         service:
           spec:
             type: LoadBalancer
