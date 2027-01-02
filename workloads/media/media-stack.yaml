@@ -19,9 +19,26 @@ spec:
       labels:
         app.kubernetes.io/name: media-stack
     spec:
-      # Native sidecar: starts Gluetun (NordVPN + killswitch) BEFORE qBit/Prowlarr/Radarr
-      # and keeps the killswitch active until after app containers terminate.
+      # 1. Fetch fresh live NordVPN server list before Gluetun starts
+      # 2. Native sidecar: starts Gluetun (NordVPN + killswitch) BEFORE qBit/Prowlarr/Radarr
+      #    and keeps the killswitch active until after app containers terminate.
       initContainers:
+        - name: gluetun-update-servers
+          image: qmcgaw/gluetun:v3
+          args:
+            - update
+            - -enduser
+            - -providers
+            - nordvpn
+          volumeMounts:
+            - name: gluetun-data
+              mountPath: /gluetun
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
         - name: gluetun
           image: qmcgaw/gluetun:v3
           restartPolicy: Always
@@ -75,6 +92,8 @@ spec:
           volumeMounts:
             - name: tun
               mountPath: /dev/net/tun
+            - name: gluetun-data
+              mountPath: /gluetun
       containers:
         - name: qbittorrent
           image: lscr.io/linuxserver/qbittorrent:latest
@@ -187,6 +206,8 @@ spec:
           hostPath:
             path: /dev/net/tun
             type: CharDevice
+        - name: gluetun-data
+          emptyDir: {}
         - name: qbittorrent-config
           persistentVolumeClaim:
             claimName: qbittorrent-config
