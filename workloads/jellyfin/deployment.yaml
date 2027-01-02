@@ -87,7 +87,7 @@ spec:
       volumes:
         - name: config
           persistentVolumeClaim:
-            claimName: jellyfin-config
+            claimName: jellyfin-config-longhorn
         - name: cache
           emptyDir:
             sizeLimit: 2Gi

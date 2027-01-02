@@ -1,0 +1,224 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: media-stack
+  namespace: media
+  labels:
+    app.kubernetes.io/name: media-stack
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    # Required for ReadWriteOnce Longhorn PVCs & SQLite DB locks
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: media-stack
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: media-stack
+    spec:
+      # Native sidecar: starts Gluetun (NordVPN + killswitch) BEFORE qBit/Prowlarr/Radarr
+      # and keeps the killswitch active until after app containers terminate.
+      initContainers:
+        - name: gluetun
+          image: qmcgaw/gluetun:v3
+          restartPolicy: Always
+          securityContext:
+            capabilities:
+              add:
+                - NET_ADMIN
+          env:
+            - name: VPN_SERVICE_PROVIDER
+              value: nordvpn
+            - name: VPN_TYPE
+              value: openvpn
+            - name: SERVER_COUNTRIES
+              value: United States
+            - name: FIREWALL_OUTBOUND_SUBNETS
+              value: 10.96.0.0/12,10.244.0.0/16,10.0.1.0/24
+            - name: FIREWALL_INPUT_PORTS
+              value: "8080,9696,7878,8000"
+            - name: TZ
+              value: America/Chicago
+          envFrom:
+            - secretRef:
+                name: nordvpn-creds
+          ports:
+            - name: gluetun-ctrl
+              containerPort: 8000
+              protocol: TCP
+          startupProbe:
+            exec:
+              command:
+                - /gluetun-entrypoint
+                - healthcheck
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            exec:
+              command:
+                - /gluetun-entrypoint
+                - healthcheck
+            periodSeconds: 30
+            failureThreshold: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: tun
+              mountPath: /dev/net/tun
+      containers:
+        - name: qbittorrent
+          image: lscr.io/linuxserver/qbittorrent:latest
+          env:
+            - name: PUID
+              value: "1000"
+            - name: PGID
+              value: "1000"
+            - name: TZ
+              value: America/Chicago
+            - name: WEBUI_PORT
+              value: "8080"
+          ports:
+            - name: qbittorrent
+              containerPort: 8080
+              protocol: TCP
+          readinessProbe:
+            tcpSocket:
+              port: qbittorrent
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: qbittorrent
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+          volumeMounts:
+            - name: qbittorrent-config
+              mountPath: /config
+            - name: media-data
+              mountPath: /data
+        - name: prowlarr
+          image: lscr.io/linuxserver/prowlarr:latest
+          env:
+            - name: PUID
+              value: "1000"
+            - name: PGID
+              value: "1000"
+            - name: TZ
+              value: America/Chicago
+          ports:
+            - name: prowlarr
+              containerPort: 9696
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /ping
+              port: prowlarr
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /ping
+              port: prowlarr
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            - name: prowlarr-config
+              mountPath: /config
+        - name: radarr
+          image: lscr.io/linuxserver/radarr:latest
+          env:
+            - name: PUID
+              value: "1000"
+            - name: PGID
+              value: "1000"
+            - name: TZ
+              value: America/Chicago
+          ports:
+            - name: radarr
+              containerPort: 7878
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /ping
+              port: radarr
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /ping
+              port: radarr
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+          volumeMounts:
+            - name: radarr-config
+              mountPath: /config
+            - name: media-data
+              mountPath: /data
+      volumes:
+        - name: tun
+          hostPath:
+            path: /dev/net/tun
+            type: CharDevice
+        - name: qbittorrent-config
+          persistentVolumeClaim:
+            claimName: qbittorrent-config
+        - name: prowlarr-config
+          persistentVolumeClaim:
+            claimName: prowlarr-config
+        - name: radarr-config
+          persistentVolumeClaim:
+            claimName: radarr-config
+        - name: media-data
+          persistentVolumeClaim:
+            claimName: media-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: media-stack
+  namespace: media
+  labels:
+    app.kubernetes.io/name: media-stack
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: media-stack
+  ports:
+    - name: qbittorrent
+      port: 8080
+      targetPort: qbittorrent
+      protocol: TCP
+    - name: prowlarr
+      port: 9696
+      targetPort: prowlarr
+      protocol: TCP
+    - name: radarr
+      port: 7878
+      targetPort: radarr
+      protocol: TCP
