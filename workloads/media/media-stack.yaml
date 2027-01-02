@@ -35,7 +35,9 @@ spec:
             - name: VPN_TYPE
               value: openvpn
             - name: SERVER_COUNTRIES
-              value: United States
+              value: Netherlands
+            - name: UPDATER_PERIOD
+              value: 24h
             - name: FIREWALL_OUTBOUND_SUBNETS
               value: 10.96.0.0/12,10.244.0.0/16,10.0.1.0/24
             - name: FIREWALL_INPUT_PORTS
